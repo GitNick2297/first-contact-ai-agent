@@ -600,7 +600,8 @@ This final document is the handoff artifact for the kitchen studio team.
 | `NEXT_PUBLIC_AVATAR_IDLE_MS` | Avatar idle disconnect (build time, default 5 min) |
 | `NEXT_PUBLIC_AVATAR_PROVIDER` | Avatar in voice mode: `heygen` (default), `livetalking` or `none` (build time) |
 | `NEXT_PUBLIC_LIVETALKING_URL` | LiveTalking server for `livetalking` (build time, default `http://localhost:8030`) |
-| `NEXT_PUBLIC_LIVETALKING_STUN` | STUN server for LiveTalking WebRTC (build time, default Google STUN; empty = none) |
+| `NEXT_PUBLIC_LIVETALKING_STUN` | STUN server for LiveTalking WebRTC (build time; empty = Google STUN, `none` = no STUN) |
+| `NEXT_PUBLIC_SPEECH_PROVIDER` | Voice-mode privacy notice: speech-to-text at `openai` (default) or `local` (build time) |
 | `NEXT_PUBLIC_VOICE_SILENCE_MS` | Voice mode: speech pause that ends the customer's turn (build time, default 1000 ms) |
 
 ---

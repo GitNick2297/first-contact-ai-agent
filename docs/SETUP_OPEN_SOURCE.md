@@ -44,7 +44,9 @@ tests, but the full loop with the real server has not been run yet. Please repor
   the form). The calendar form, which the app always shows in that step, works independently
   of the model.
 - **Privacy:** conversation, speech and avatar stay on your machines. Only the calendar
-  calls leave them (and not even those if Cal.com is self-hosted).
+  calls leave them (and not even those if Cal.com is self-hosted). With LiveTalking, the
+  browser also asks a public STUN server (Google by default) for its network address; set
+  `NEXT_PUBLIC_LIVETALKING_STUN=none` when browser and GPU machine are on the same network.
 
 ---
 
@@ -247,6 +249,7 @@ STORAGE_BACKEND=local
 NEXT_PUBLIC_API_URL=http://localhost:8010
 NEXT_PUBLIC_AVATAR_PROVIDER=none          # or: livetalking (step 4, option B)
 # NEXT_PUBLIC_LIVETALKING_URL=http://<gpu-machine>:8030
+NEXT_PUBLIC_SPEECH_PROVIDER=local         # privacy notice: speech is processed on your servers
 ```
 
 `NEXT_PUBLIC_*` values are built into the frontend: restart `npm run dev` (or rebuild) after
@@ -257,9 +260,9 @@ frontend), with Ollama running – and, for voice mode, Speaches and optionally 
 Open <http://localhost:3000>, start with **Chatmodus** to check the language model, then try
 **Sprachmodus**.
 
-With an avatar provider other than HeyGen, the voice-mode privacy notice says speech is
-processed on your own servers. If you mix (e.g. OpenAI speech with LiveTalking), adjust
-`voiceNotice` in `frontend/src/lib/texts.ts`.
+The voice-mode privacy notice shown to customers follows `NEXT_PUBLIC_SPEECH_PROVIDER`
+(speech) and `NEXT_PUBLIC_AVATAR_PROVIDER` (video). Its wording is in `voiceNotice` in
+`frontend/src/lib/texts.ts`; have it checked before going live.
 
 ---
 
@@ -268,7 +271,8 @@ processed on your own servers. If you mix (e.g. OpenAI speech with LiveTalking),
 Each part is configured separately, so any combination works, for example:
 
 - OpenAI for conversation and speech, but no avatar: only set `NEXT_PUBLIC_AVATAR_PROVIDER=none`.
-- Ollama for the conversation, OpenAI for speech: set the Ollama lines, plus
+- Ollama for the conversation, OpenAI for speech (keep `NEXT_PUBLIC_SPEECH_PROVIDER` empty):
+  set the Ollama lines, plus
   `TTS_BASE_URL=https://api.openai.com/v1`, `TTS_API_KEY=sk-...`,
   `STT_BASE_URL=https://api.openai.com/v1`, `STT_API_KEY=sk-...`, and keep the defaults for
   `TTS_INSTRUCTIONS`, `TTS_MODEL` and `STT_MODEL`.

@@ -81,6 +81,8 @@ Cal.com sends the confirmation e-mail to the customer itself.
 ### 2.3 HeyGen LiveAvatar (optional – live video avatar)
 
 Without it, voice mode still works: Clara's voice is played in the browser, just without video.
+In that case set `NEXT_PUBLIC_AVATAR_PROVIDER=none` in `frontend/.env.local` (step 6), so the
+avatar panel shows a picture of Clara instead of an error.
 
 1. Sign up at <https://www.liveavatar.com> (a HeyGen product; video minutes are billed by plan).
 2. Create an **API key** in the dashboard and copy it.
@@ -163,7 +165,8 @@ STUDIO_NOTIFY_EMAIL=you@example.com
 Leave everything else as it is. Each variable is explained in the file itself and in
 [ARCHITECTURE_OVERVIEW.md §14](../ARCHITECTURE_OVERVIEW.md#14-configuration).
 
-`frontend/.env.local` needs no changes for running on your own computer.
+`frontend/.env.local` needs no changes for running on your own computer, except
+`NEXT_PUBLIC_AVATAR_PROVIDER=none` if you skipped HeyGen.
 
 **These files contain your keys. Never commit or share them** (git already ignores them).
 

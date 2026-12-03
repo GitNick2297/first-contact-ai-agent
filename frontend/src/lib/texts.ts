@@ -1,5 +1,9 @@
 import { AVATAR_PROVIDER } from "@/hooks/avatar-types";
 
+/** Where speech-to-text runs, for the voice notice: "openai" (default) or "local" (build time). */
+const SPEECH_PROVIDER =
+  (process.env.NEXT_PUBLIC_SPEECH_PROVIDER || "").trim().toLowerCase() === "local" ? "local" : "openai";
+
 /** German UI texts used in more than one place. One-off texts stay in their component. */
 
 export const BRAND = {
@@ -66,9 +70,14 @@ export const LEGAL = {
   /** Shown before the customer picks voice mode (mic + avatar). Not legal advice — review before go-live. */
   voiceNotice:
     "Hinweis zum Sprachmodus: Ihr Mikrofon wird erst aktiviert, wenn Sie den Sprachmodus wählen. " +
+    (SPEECH_PROVIDER === "local"
+      ? "Ihre Sprache wird zur Texterkennung auf unseren eigenen Servern verarbeitet. "
+      : "Ihre Sprache wird zur Texterkennung an OpenAI übertragen. ") +
     (AVATAR_PROVIDER === "heygen"
-      ? "Ihre Sprache wird zur Texterkennung an OpenAI übertragen, Claras Video kommt vom Dienst LiveAvatar (HeyGen, USA). "
-      : "Ihre Sprache wird zur Texterkennung auf unseren eigenen Servern verarbeitet. ") +
+      ? "Claras Video kommt vom Dienst LiveAvatar (HeyGen, USA). "
+      : AVATAR_PROVIDER === "livetalking"
+        ? "Claras Video wird auf unseren eigenen Servern erzeugt. "
+        : "") +
     "Mit der Wahl des Sprachmodus stimmen Sie dieser Verarbeitung zu. " +
     "Der Chatmodus funktioniert ohne Sprach- und Videoverarbeitung.",
   bookingNotice:

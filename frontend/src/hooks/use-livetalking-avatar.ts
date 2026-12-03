@@ -23,11 +23,17 @@ import { AVATAR_IDLE_MS, type AvatarHandle, type SpeechStream } from "./avatar-t
 const LIVETALKING_URL = (
   process.env.NEXT_PUBLIC_LIVETALKING_URL || "http://localhost:8030"
 ).replace(/\/+$/, "");
-const STUN_URL = process.env.NEXT_PUBLIC_LIVETALKING_STUN ?? "stun:stun.l.google.com:19302";
+// Empty = Google STUN, "none" = no STUN server (same network only)
+const STUN_SETTING = (process.env.NEXT_PUBLIC_LIVETALKING_STUN || "").trim();
+const STUN_URL =
+  STUN_SETTING.toLowerCase() === "none" ? "" : STUN_SETTING || "stun:stun.l.google.com:19302";
 
 // Backend speech audio: PCM 24 kHz, 16-bit mono (same format HeyGen receives)
 const PCM_SAMPLE_RATE = 24_000;
 const ICE_GATHER_TIMEOUT_MS = 5_000;
+// Give up on a session that hasn't connected by then; voice falls back to browser playback
+const CONNECT_TIMEOUT_MS = 20_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 const SPEAKING_POLL_MS = 400;
 // Give LiveTalking a moment to start on queued audio before polling for the end
 const SPEAKING_GRACE_MS = 800;
@@ -79,7 +85,10 @@ export function pcmBase64ToWav(b64: string, sampleRate = PCM_SAMPLE_RATE): Blob 
 async function callLiveTalking(path: string, init: RequestInit): Promise<LiveTalkingResponse> {
   let res: Response;
   try {
-    res = await fetch(`${LIVETALKING_URL}${path}`, init);
+    res = await fetch(`${LIVETALKING_URL}${path}`, {
+      ...init,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
   } catch {
     throw new Error(ERR_UNREACHABLE);
   }
@@ -128,6 +137,9 @@ export function useLiveTalkingAvatar(): AvatarHandle {
   const mountedRef = useRef(true);
   /** Monotonic sequence — bumping it cancels pending uploads and speaking watchers. */
   const speakSeqRef = useRef(0);
+  /** True while LiveTalking may still be playing audio we sent. */
+  const speakingRef = useRef(false);
+  const connectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [status, setStatus] = useState<AvatarHandle["status"]>("inactive");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -150,7 +162,12 @@ export function useLiveTalkingAvatar(): AvatarHandle {
 
   const releaseSession = useCallback(() => {
     speakSeqRef.current++;
+    speakingRef.current = false;
     clearIdleCheck();
+    if (connectTimerRef.current) {
+      clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = null;
+    }
     sessionIdRef.current = null;
     const pc = pcRef.current;
     pcRef.current = null;
@@ -196,49 +213,71 @@ export function useLiveTalkingAvatar(): AvatarHandle {
   );
 
   const startSessionInternal = useCallback(async () => {
+    let pc: RTCPeerConnection | null = null;
+    // A newer start or a stop replaced this attempt: leave everything to the newer one
+    const superseded = () => pcRef.current !== pc;
     try {
       releaseSession();
       setStatus("loading");
       setErrorMessage(null);
 
-      const pc = new RTCPeerConnection(
+      const conn = new RTCPeerConnection(
         STUN_URL ? { iceServers: [{ urls: STUN_URL }] } : undefined
       );
-      pcRef.current = pc;
+      pc = conn;
+      pcRef.current = conn;
       const stream = new MediaStream();
       streamRef.current = stream;
 
-      pc.addTransceiver("video", { direction: "recvonly" });
-      pc.addTransceiver("audio", { direction: "recvonly" });
-      pc.ontrack = (event) => {
+      conn.addTransceiver("video", { direction: "recvonly" });
+      conn.addTransceiver("audio", { direction: "recvonly" });
+      conn.ontrack = (event) => {
         stream.addTrack(event.track);
         attachStream();
       };
-      pc.onconnectionstatechange = () => {
-        if (pcRef.current !== pc || !mountedRef.current) return;
-        if (pc.connectionState === "connected") {
+      conn.onconnectionstatechange = () => {
+        if (pcRef.current !== conn || !mountedRef.current) return;
+        if (conn.connectionState === "connected") {
+          if (connectTimerRef.current) {
+            clearTimeout(connectTimerRef.current);
+            connectTimerRef.current = null;
+          }
           attachStream();
           setStatus((prev) => (prev === "loading" ? "connected" : prev));
-        } else if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+        } else if (conn.connectionState === "failed" || conn.connectionState === "closed") {
           releaseSession();
           setStatus("disconnected");
         }
       };
+      connectTimerRef.current = setTimeout(() => {
+        connectTimerRef.current = null;
+        if (pcRef.current !== conn || conn.connectionState === "connected") return;
+        console.error("[Avatar] LiveTalking connect timeout");
+        releaseSession();
+        if (mountedRef.current) {
+          setErrorMessage(ERR_UNREACHABLE);
+          setStatus("error");
+        }
+      }, CONNECT_TIMEOUT_MS);
 
-      await pc.setLocalDescription(await pc.createOffer());
-      await waitForIceGathering(pc);
-      const local = pc.localDescription;
+      await conn.setLocalDescription(await conn.createOffer());
+      if (superseded()) return;
+      await waitForIceGathering(conn);
+      if (superseded()) return;
+      const local = conn.localDescription;
       if (!local) throw new Error(ERR_REJECTED);
 
       const answer = await postJson("/offer", { sdp: local.sdp, type: local.type });
-      if (pcRef.current !== pc) return; // stopped meanwhile
+      if (superseded()) return;
       if (!answer.sdp || !answer.sessionid) throw new Error(ERR_REJECTED);
       sessionIdRef.current = answer.sessionid;
-      await pc.setRemoteDescription({ sdp: answer.sdp, type: answer.type ?? "answer" });
+      await conn.setRemoteDescription({ sdp: answer.sdp, type: answer.type ?? "answer" });
+      if (superseded()) return;
 
       notifyActivity();
       beginIdleWatcher();
     } catch (err: unknown) {
+      if (superseded()) return;
       console.error("[Avatar] LiveTalking session failed:", err);
       releaseSession();
       if (mountedRef.current) {
@@ -296,13 +335,19 @@ export function useLiveTalkingAvatar(): AvatarHandle {
       await sleep(SPEAKING_POLL_MS);
     }
     if (speakSeqRef.current === seq && mountedRef.current && sessionIdRef.current) {
+      speakingRef.current = false;
       setStatus("connected");
     }
   }, []);
 
   const beginSpeech = useCallback(
     (onStarted?: () => void): SpeechStream | null => {
-      if (!sessionIdRef.current) return null;
+      const sessionId = sessionIdRef.current;
+      if (!sessionId) return null;
+      // Drop audio LiveTalking still has queued from the previous utterance
+      if (speakingRef.current) {
+        postJson("/interrupt_talk", { sessionid: sessionId }).catch(() => {});
+      }
       const mySeq = ++speakSeqRef.current;
       const cancelled = () => speakSeqRef.current !== mySeq;
       let chain = Promise.resolve();
@@ -319,10 +364,22 @@ export function useLiveTalkingAvatar(): AvatarHandle {
               await uploadAudio(audioB64);
             } catch (err) {
               console.error("[Avatar] LiveTalking audio upload failed:", err);
+              // Never leave the caller waiting: it reveals the text and frees the mic here
+              if (!started) {
+                started = true;
+                onStarted?.();
+              }
+              return;
+            }
+            if (cancelled()) {
+              // Interrupted while this upload was in flight: stop it playing
+              const sid = sessionIdRef.current;
+              if (sid) postJson("/interrupt_talk", { sessionid: sid }).catch(() => {});
               return;
             }
             notifyActivity();
-            if (!started && !cancelled()) {
+            speakingRef.current = true;
+            if (!started) {
               started = true;
               if (mountedRef.current) setStatus("speaking");
               onStarted?.();
@@ -367,6 +424,7 @@ export function useLiveTalkingAvatar(): AvatarHandle {
 
   const interrupt = useCallback(() => {
     speakSeqRef.current++;
+    speakingRef.current = false;
     const sessionId = sessionIdRef.current;
     if (sessionId) {
       postJson("/interrupt_talk", { sessionid: sessionId }).catch(() => {});
