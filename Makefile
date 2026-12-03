@@ -1,4 +1,4 @@
-# Shortcuts for local development (macOS/Linux). See README.md for the individual steps.
+# Shortcuts for local development (macOS/Linux). Step-by-step guides: docs/SETUP_PAID.md, docs/SETUP_OPEN_SOURCE.md.
 .PHONY: setup backend frontend test
 
 VENV := backend/venv

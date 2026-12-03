@@ -411,6 +411,8 @@ The HeyGen avatar is encapsulated behind the `use-avatar` hook and `AvatarPanel`
 
 This keeps avatar complexity out of the main chat UI logic.
 
+`NEXT_PUBLIC_AVATAR_PROVIDER` selects the implementation at build time: `use-avatar.ts` (HeyGen, default), `use-livetalking-avatar.ts` (self-hosted [LiveTalking](https://github.com/lipku/LiveTalking): WebRTC `/offer`, speech as WAV via `/humanaudio`, untested) or `use-no-avatar.ts` (voice without video). All three implement the same `AvatarHandle` (`hooks/avatar-types.ts`), so the chat UI does not change.
+
 ---
 
 ## 10. Cal.com integration
@@ -567,7 +569,7 @@ This final document is the handoff artifact for the kitchen studio team.
 | Variable | Purpose |
 |---|---|
 | `OPENAI_API_KEY` | GPT conversation, extraction, TTS, STT |
-| `OPENAI_BASE_URL` | Optional OpenAI-compatible LLM server, e.g. Ollama (read by the OpenAI SDK; see `docs/FREE_SETUP.md`) |
+| `OPENAI_BASE_URL` | Optional OpenAI-compatible LLM server, e.g. Ollama (read by the OpenAI SDK; see `docs/SETUP_OPEN_SOURCE.md`) |
 | `MODEL` | Main agent model (default `gpt-5.6-terra`) |
 | `EXTRACTION_MODEL` | Data extraction model |
 | `OPENAI_TIMEOUT_SECONDS` | Timeout per OpenAI request (default 120) |
@@ -596,6 +598,9 @@ This final document is the handoff artifact for the kitchen studio team.
 | `CREWAI_DISABLE_TELEMETRY`, `CREWAI_TRACING_ENABLED` | Default `true` / `false` (set in `main.py`) |
 | `NEXT_PUBLIC_IMPRINT_URL`, `NEXT_PUBLIC_PRIVACY_URL` | Legal links in footer and voice notice (build time) |
 | `NEXT_PUBLIC_AVATAR_IDLE_MS` | Avatar idle disconnect (build time, default 5 min) |
+| `NEXT_PUBLIC_AVATAR_PROVIDER` | Avatar in voice mode: `heygen` (default), `livetalking` or `none` (build time) |
+| `NEXT_PUBLIC_LIVETALKING_URL` | LiveTalking server for `livetalking` (build time, default `http://localhost:8030`) |
+| `NEXT_PUBLIC_LIVETALKING_STUN` | STUN server for LiveTalking WebRTC (build time, default Google STUN; empty = none) |
 | `NEXT_PUBLIC_VOICE_SILENCE_MS` | Voice mode: speech pause that ends the customer's turn (build time, default 1000 ms) |
 
 ---

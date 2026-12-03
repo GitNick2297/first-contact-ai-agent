@@ -1,6 +1,7 @@
 "use client";
 
 import { memo } from "react";
+import Image from "next/image";
 import type { AvatarHandle } from "@/hooks/use-avatar";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +42,36 @@ function StatusBadge({ status }: { status: AvatarHandle["status"] }) {
 
 const SPEAKING_BAR_HEIGHTS = [6, 12, 8, 14];
 
+/** Voice mode without a video avatar (NEXT_PUBLIC_AVATAR_PROVIDER=none). */
+function StaticPanel({ className }: { className?: string }) {
+  return (
+    <div
+      className={cn(
+        "relative flex h-full w-full flex-col items-center justify-center gap-4 overflow-hidden bg-stone-950",
+        className
+      )}
+    >
+      <Image
+        src="/chatbot.png"
+        alt=""
+        width={112}
+        height={168}
+        className="size-28 rounded-full object-cover object-top ring-1 ring-stone-700"
+      />
+      <div className="text-center">
+        <h3 className="text-sm font-semibold text-white">Clara, Terminassistentin</h3>
+        <p className="text-[11px] text-stone-400">Sprachgespräch ohne Video</p>
+      </div>
+    </div>
+  );
+}
+
 function AvatarPanelImpl({ avatar, className }: AvatarPanelProps) {
+  if (!avatar.enabled) return <StaticPanel className={className} />;
+  return <VideoPanel avatar={avatar} className={className} />;
+}
+
+function VideoPanel({ avatar, className }: AvatarPanelProps) {
   // Destructure up front: passing `avatar.bindVideo` as a ref would make the
   // React compiler treat the whole handle as a ref and reject reads in render.
   const { status, errorMessage, startAvatar, stopAvatar, reconnect, bindVideo } =

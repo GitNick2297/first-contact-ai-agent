@@ -4,13 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { LiveAvatarSession } from "@heygen/liveavatar-web-sdk";
 import { RoomEvent, type Room } from "livekit-client";
 import { fetchAvatarToken, speakPcmBase64 } from "@/lib/api";
+import {
+  AVATAR_IDLE_MS as IDLE_MS,
+  AVATAR_PROVIDER,
+  type AvatarHandle,
+  type SpeechStream,
+} from "./avatar-types";
+import { useLiveTalkingAvatar } from "./use-livetalking-avatar";
+import { useNoAvatar } from "./use-no-avatar";
+
+export type { AvatarHandle, AvatarStatus, SpeechStream } from "./avatar-types";
 
 const HEYGEN_PARTICIPANT_ID = "heygen";
-
-const IDLE_MS =
-  Number(process.env.NEXT_PUBLIC_AVATAR_IDLE_MS) > 0
-    ? Number(process.env.NEXT_PUBLIC_AVATAR_IDLE_MS)
-    : 5 * 60 * 1000;
 
 /* --- Paced audio delivery ---------------------------------------------------
  * The SDK's repeatAudio() splits the PCM into ~15ms chunks and sends ALL of
@@ -54,39 +59,6 @@ function getSessionSocket(session: unknown): WebSocket | null {
   return ws && ws.readyState === WebSocket.OPEN ? ws : null;
 }
 
-export type AvatarStatus =
-  | "inactive"
-  | "loading"
-  | "connected"
-  | "speaking"
-  | "disconnected"
-  | "error";
-
-export interface SpeechStream {
-  /** Append base64 PCM (24 kHz, 16-bit mono) to the running utterance. */
-  push: (audioB64: string) => void;
-  /** No more audio follows — the utterance ends after the queued audio. */
-  end: () => void;
-}
-
-export interface AvatarHandle {
-  status: AvatarStatus;
-  errorMessage: string | null;
-  startAvatar: () => void;
-  stopAvatar: () => void;
-  speak: (text: string) => void;
-  /** Play pre-generated base64 PCM audio instantly (no TTS round trip).
-   *  onStarted fires the moment playback is actually dispatched to HeyGen. */
-  speakAudio: (audioB64: string, onStarted?: () => void) => void;
-  /** Start one utterance and append audio segments while it is playing
-   *  (sentence-by-sentence replies). Null when no avatar session exists. */
-  beginSpeech: (onStarted?: () => void) => SpeechStream | null;
-  interrupt: () => void;
-  reconnect: () => void;
-  bindVideo: (el: HTMLVideoElement | null) => void;
-  notifyActivity: () => void;
-}
-
 function attachHeygenTracksToElement(room: Room, el: HTMLVideoElement): boolean {
   let hasVideo = false;
   for (const participant of room.remoteParticipants.values()) {
@@ -105,7 +77,8 @@ function attachHeygenTracksToElement(room: Room, el: HTMLVideoElement): boolean 
   return hasVideo;
 }
 
-export function useAvatar(): AvatarHandle {
+/** HeyGen LiveAvatar (LITE mode): WebRTC video via LiveKit, audio pushed over the session websocket. */
+function useHeygenAvatar(): AvatarHandle {
   const videoElRef = useRef<HTMLVideoElement | null>(null);
   const sessionRef = useRef<LiveAvatarSession | null>(null);
   const detachRoomListenerRef = useRef<(() => void) | null>(null);
@@ -113,7 +86,7 @@ export function useAvatar(): AvatarHandle {
   const idleCheckIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastActivityRef = useRef(0);
 
-  const [status, setStatus] = useState<AvatarStatus>("inactive");
+  const [status, setStatus] = useState<AvatarHandle["status"]>("inactive");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const sawVideoRef = useRef(false);
@@ -522,6 +495,7 @@ export function useAvatar(): AvatarHandle {
   // unrelated chat state changes — re-renders around a live <video> are costly.
   return useMemo(
     () => ({
+      enabled: true,
       status,
       errorMessage,
       startAvatar,
@@ -549,3 +523,11 @@ export function useAvatar(): AvatarHandle {
     ]
   );
 }
+
+/** The provider is fixed at build time, so this never switches hooks between renders. */
+export const useAvatar: () => AvatarHandle =
+  AVATAR_PROVIDER === "livetalking"
+    ? useLiveTalkingAvatar
+    : AVATAR_PROVIDER === "none"
+      ? useNoAvatar
+      : useHeygenAvatar;
