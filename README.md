@@ -20,6 +20,18 @@ this documentation are in English.
 
 For the full architecture with diagrams see [ARCHITECTURE_OVERVIEW.md](ARCHITECTURE_OVERVIEW.md).
 
+## Screenshots
+
+**Voice mode** – live video avatar (HeyGen LiveAvatar); the side panel fills in while Clara talks:
+
+![Voice mode with live avatar](docs/screenshots/02-voice-avatar.jpg)
+
+| Choosing voice or chat | Chat with quick-reply chips |
+|---|---|
+| ![Mode selection](docs/screenshots/01-mode-select.jpg) | ![Chat mode with style chips](docs/screenshots/03-chat-style.jpg) |
+| **Budget slider** | **Booking a real Cal.com slot** |
+| ![Budget slider](docs/screenshots/04-chat-budget.jpg) | ![Slot picker](docs/screenshots/05-booking.jpg) |
+
 **Author:** Nick Tugarin · **License:** [Apache License 2.0](LICENSE)
 
 ---
@@ -106,6 +118,7 @@ first-contact-ai-agent/
 │   ├── src/                  # Next.js app (components, hooks, API client, texts)
 │   └── .env.example
 ├── docs/
+│   ├── screenshots/          # Images used in this README
 │   ├── SETUP_PAID.md         # Setup guide: original version (OpenAI, HeyGen)
 │   └── SETUP_OPEN_SOURCE.md  # Setup guide: open source (Ollama, Speaches, LiveTalking)
 ├── .claude/                  # Optional Claude Code setup: review/verify agents, safety hooks
