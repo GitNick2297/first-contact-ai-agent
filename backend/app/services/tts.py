@@ -31,7 +31,12 @@ def _get_client() -> OpenAI:
     if _client is None:
         with _client_lock:
             if _client is None:
-                _client = OpenAI()
+                # TTS_BASE_URL / TTS_API_KEY: any OpenAI-compatible speech server
+                # (e.g. a local Piper server); unset = regular OpenAI settings.
+                _client = OpenAI(
+                    base_url=(os.getenv("TTS_BASE_URL") or "").strip() or None,
+                    api_key=(os.getenv("TTS_API_KEY") or "").strip() or None,
+                )
     return _client
 
 
@@ -46,12 +51,15 @@ DEFAULT_TTS_INSTRUCTIONS = (
 
 def tts_settings() -> tuple[str, str, str]:
     """(model, voice, instructions). Empty values fall back to the defaults, so an
-    empty TTS_INSTRUCTIONS line never silently drops the German speaking style."""
+    empty TTS_INSTRUCTIONS line never silently drops the German speaking style.
+    TTS_INSTRUCTIONS=off sends none (many local speech servers reject the field)."""
     model = (os.getenv("TTS_MODEL") or "").strip() or DEFAULT_TTS_MODEL
     # OpenAI voice IDs are lowercase; normalize values such as "Marin" so
     # configuration capitalization cannot make speech synthesis fail.
     voice = (os.getenv("TTS_VOICE") or "").strip().lower() or DEFAULT_TTS_VOICE
     instructions = (os.getenv("TTS_INSTRUCTIONS") or "").strip() or DEFAULT_TTS_INSTRUCTIONS
+    if instructions.lower() == "off":
+        instructions = ""
     return model, voice, instructions
 
 
@@ -69,12 +77,15 @@ def synthesize_speech(text: str, response_format: str = "pcm") -> bytes:
             _cache.move_to_end(key)
             return cached
 
+    kwargs: dict = {}
+    if instructions:
+        kwargs["instructions"] = instructions
     response = _get_client().audio.speech.create(
         model=model,
         voice=voice,
         input=text,
         response_format=response_format,
-        instructions=instructions,
+        **kwargs,
     )
     audio_bytes = b"".join(response.iter_bytes())
 

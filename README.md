@@ -20,6 +20,12 @@ this documentation are in English.
 
 For the full architecture with diagrams see [ARCHITECTURE_OVERVIEW.md](ARCHITECTURE_OVERVIEW.md).
 
+> **No budget for OpenAI or HeyGen?** [docs/FREE_SETUP.md](docs/FREE_SETUP.md) shows how to
+> run Clara with a local open-weight model (Ollama), local speech (Speaches) and without the
+> video avatar.
+
+**Author:** Nick Tugarin · **License:** [Apache License 2.0](LICENSE)
+
 ---
 
 ## 1. Prerequisites
@@ -34,9 +40,9 @@ Accounts and keys:
 
 | Service | Needed for | Required? |
 |---|---|---|
-| [OpenAI](https://platform.openai.com/api-keys) | Clara's replies, speech, summary | **Yes** |
+| [OpenAI](https://platform.openai.com/api-keys) | Clara's replies, speech, summary | **Yes** – or free and local, see [docs/FREE_SETUP.md](docs/FREE_SETUP.md) |
 | [Cal.com](https://cal.com) | Free slots and the booking – the conversation only finishes with a booking | **Yes**, for the full flow |
-| [HeyGen LiveAvatar](https://www.liveavatar.com) | Video avatar in voice mode | No – use text mode without it |
+| [HeyGen LiveAvatar](https://www.liveavatar.com) | Video avatar in voice mode | No – without it, voice mode plays the speech in the browser |
 | [Resend](https://resend.com) | E-mail of the summary to the studio | No – with `STORAGE_BACKEND=local` summaries are written to disk |
 
 ---
@@ -208,9 +214,11 @@ first-contact-ai-agent/
 ├── frontend/
 │   ├── src/                  # Next.js app (components, hooks, API client, texts)
 │   └── .env.example
+├── docs/FREE_SETUP.md        # Guide: run without paid services (Ollama, Speaches)
 ├── .claude/                  # Optional Claude Code setup: review/verify agents, safety hooks
 ├── ARCHITECTURE_OVERVIEW.md
 ├── CLAUDE.md                 # Working rules for Claude Code (also a good summary for humans)
+├── LICENSE / NOTICE          # Apache 2.0
 └── Makefile
 ```
 
@@ -246,8 +254,13 @@ The app has been run with the frontend and backend as two services on a PaaS (Ra
 | Frontend shows "server unreachable" | Backend not running on port 8010, or `NEXT_PUBLIC_API_URL` wrong (restart `npm run dev` after changing it) |
 | Clara does not answer, backend log shows an OpenAI error | `OPENAI_API_KEY` missing/invalid, or the account has no access to the configured `MODEL` |
 | Calendar shows an error | `CAL_API_KEY` or `CAL_EVENT_TYPE_ID` missing/wrong; the backend log names the variable |
-| Avatar shows "Fehler" in voice mode | `HEYGEN_API_KEY` / `HEYGEN_AVATAR_ID` not set – use text mode or add the keys |
+| Avatar shows "Fehler" in voice mode | `HEYGEN_API_KEY` / `HEYGEN_AVATAR_ID` not set – expected without HeyGen; speech is played in the browser instead |
 | Submit works but no summary arrives | With `STORAGE_BACKEND=local` look in `backend/data/requests/`; for e-mail, search the backend log for `Studio e-mail` and check `RESEND_API_KEY`, `EMAIL_FROM`, `STUDIO_NOTIFY_EMAIL` |
 | `pip install` fails | Check `python --version` inside the venv – use Python 3.12 |
 | `python3.12 -m venv venv` fails with an `ensurepip` error | Some Python builds (e.g. tool-managed ones) ship without `ensurepip`; use a Python 3.12 from python.org or Homebrew and create the venv again with `--clear` |
 | Port 8010 already in use | Start the backend on another port and set `NEXT_PUBLIC_API_URL` accordingly |
+
+## 9. License
+
+Copyright 2026 Nick Tugarin. Licensed under the [Apache License, Version 2.0](LICENSE).
+Contributions are welcome via pull requests.

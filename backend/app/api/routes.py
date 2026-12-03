@@ -21,7 +21,6 @@ from app.agents.flow import (
     extract_collected_data,
     generate_bot_response,
     generate_nudge_response,
-    get_openai_client,
     is_ready_to_submit,
     stream_bot_response,
 )
@@ -51,6 +50,7 @@ from app.services.ratelimit import rate_limit
 from app.services.session import session_manager
 from app.services.storage import LocalFileStorage, get_storage
 from app.services.studio_notify import notify_studio
+from app.services.stt import get_stt_client, stt_settings
 from app.services.tts import synthesize_speech
 
 logger = logging.getLogger(__name__)
@@ -812,15 +812,14 @@ async def transcribe_audio(audio: UploadFile, session_id: str | None = Form(None
         raise HTTPException(status_code=413, detail=texts.ERR_AUDIO_TOO_LARGE)
 
     t0 = time.perf_counter()
+    model, language = stt_settings()
     try:
+        # A completed browser recording, not a live stream: one request per turn.
         transcript = await asyncio.to_thread(
-            lambda: get_openai_client().audio.transcriptions.create(
-                # This endpoint receives a completed browser recording, not an
-                # audio stream. gpt-4o-transcribe is OpenAI's higher-accuracy
-                # request-response transcription model for this use case.
-                model=(os.getenv("STT_MODEL") or "").strip() or "gpt-4o-transcribe",
+            lambda: get_stt_client().audio.transcriptions.create(
+                model=model,
                 file=(audio.filename or "audio.webm", audio.file, audio.content_type),
-                language=(os.getenv("STT_LANGUAGE") or "").strip().lower() or "de",
+                language=language,
             )
         )
         logger.info(

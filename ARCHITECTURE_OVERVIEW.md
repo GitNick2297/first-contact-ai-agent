@@ -567,10 +567,12 @@ This final document is the handoff artifact for the kitchen studio team.
 | Variable | Purpose |
 |---|---|
 | `OPENAI_API_KEY` | GPT conversation, extraction, TTS, STT |
+| `OPENAI_BASE_URL` | Optional OpenAI-compatible LLM server, e.g. Ollama (read by the OpenAI SDK; see `docs/FREE_SETUP.md`) |
 | `MODEL` | Main agent model (default `gpt-5.6-terra`) |
 | `EXTRACTION_MODEL` | Data extraction model |
 | `OPENAI_TIMEOUT_SECONDS` | Timeout per OpenAI request (default 120) |
-| `TTS_MODEL`, `TTS_VOICE`, `TTS_INSTRUCTIONS` | Text-to-speech settings (default voice `marin`, German speaking-style instructions) |
+| `TTS_MODEL`, `TTS_VOICE`, `TTS_INSTRUCTIONS` | Text-to-speech settings (default voice `marin`, German speaking-style instructions; `off` sends none) |
+| `TTS_BASE_URL`, `TTS_API_KEY`, `STT_BASE_URL`, `STT_API_KEY` | Separate OpenAI-compatible speech servers (default: the OpenAI settings) |
 | `STT_MODEL`, `STT_LANGUAGE` | Speech-to-text (default language `de`) |
 | `CAL_API_KEY`, `CAL_EVENT_TYPE_ID`, `CAL_USERNAME`, `CAL_API_URL` | Cal.com integration |
 | `CAL_TIME_ZONE` | Default timezone for slots, slot labels and Markdown timestamps |

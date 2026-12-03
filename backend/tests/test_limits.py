@@ -69,7 +69,7 @@ def _fake_openai(monkeypatch):
             return SimpleNamespace(text="Hallo Clara")
 
     client = SimpleNamespace(audio=SimpleNamespace(transcriptions=_Transcriptions()))
-    monkeypatch.setattr(routes, "get_openai_client", lambda: client)
+    monkeypatch.setattr(routes, "get_stt_client", lambda: client)
     return calls
 
 
