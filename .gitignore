@@ -1,0 +1,30 @@
+# secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+!*.env.example
+
+# python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# node / next
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# runtime data (customer PII!)
+backend/data/requests/*.md
+
+# os / editor
+.DS_Store
+
+# claude code – personal overrides only
+.claude/settings.local.json
