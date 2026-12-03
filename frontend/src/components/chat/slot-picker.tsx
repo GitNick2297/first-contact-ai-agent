@@ -68,9 +68,10 @@ export function SlotPicker({
   const [name, setName] = useState(initialName);
   const [email, setEmail] = useState(initialEmail);
 
-  const load = useCallback(async () => {
+  /** keepError: reload after a failed booking without wiping its message. */
+  const load = useCallback(async (keepError = false) => {
     setLoading(true);
-    setError(null);
+    if (!keepError) setError(null);
     try {
       const res = await fetchSlots();
       setData(res);
@@ -106,12 +107,12 @@ export function SlotPicker({
       setError(
         customerMessage(
           err,
-          "Der Termin konnte nicht gebucht werden. Bitte wählen Sie einen anderen."
+          "Der Termin konnte nicht gebucht werden. Bitte prüfen Sie Ihre E-Mail-Adresse oder wählen Sie einen anderen Termin."
         )
       );
       setPendingSlot(null);
       setSelectedSlot(null);
-      void load();
+      void load(true);
     }
   }
 
